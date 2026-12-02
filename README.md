@@ -73,6 +73,33 @@ password with `POST api/User/reset-password` and `{ username, password, newPassw
 
 Sign-up, login and password reset are limited to 10 requests per minute per IP address.
 
+## Bug reports
+
+`POST api/bugreports` takes `multipart/form-data` and needs a token:
+
+- `category`: one of `Crash / freeze`, `UI glitch`, `Performance`, `Data loss`, `Other`
+- `severity`: one of `Low`, `Medium`, `High`, `Critical`
+- `description`: required, up to 5000 characters
+- `steps`: optional, up to 5000 characters
+- `files`: required, 1 to 5 PNG, JPG or ZIP files. Repeat the field for each file.
+- `screenshots`: optional, up to 3 PNG or JPG files
+
+Each file can be up to 10 MB and a whole report up to 40 MB. File types are checked from the
+file contents, not the extension. The reply is the saved report, with a `reference` such as
+`BR-0042` and `status` `Submitted`. Files are stored in the `bugReportFiles` GridFS bucket.
+Submissions are limited to 5 per 10 minutes per IP address.
+
+To test every endpoint against a running local API, run `bash scripts/test-bugreports.sh`.
+
+| Request | Who | Does |
+| --- | --- | --- |
+| `GET api/bugreports/mine` | signed in | your reports, newest first |
+| `GET api/bugreports/{id}` | reporter or admin | one report |
+| `GET api/bugreports/{id}/attachments/{fileId}` | reporter or admin | download a file |
+| `GET api/bugreports?status=&severity=&category=` | admin | all reports, filtered |
+| `PATCH api/bugreports/{id}/status` | admin | `{ status, adminNotes }`; status is `Submitted`, `In review`, `Resolved` or `Closed` |
+| `DELETE api/bugreports/{id}` | admin | delete a report and its files |
+
 ## Troubleshooting
 
 - **`dotnet: command not found`**: the SDK isn't on your PATH. If it's installed in `~/.dotnet`,

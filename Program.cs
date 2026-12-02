@@ -28,6 +28,7 @@ builder.Services.AddHttpClient<BuildingOutlineService>();
 builder.Services.AddHttpClient<GoogleMapsService>();
 builder.Services.AddSingleton<PasswordHasherService>();
 builder.Services.AddSingleton<JwtService>();
+builder.Services.AddSingleton<BugReportService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -39,6 +40,10 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+    // Bug reports carry file uploads, so cap how many one client can send
+    options.AddPolicy("bugReports", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) }));
 });
 
 var app = builder.Build();
